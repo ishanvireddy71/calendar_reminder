@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plannix — Calendar & Reminders</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy-900: #0B1E3D;
+            --navy-800: #102A4F;
+            --navy-700: #14315C;
+            --navy-500: #2A4A82;
+            --accent: #2F5FD6;
+            --accent-soft: #E7EDFB;
+            --gold: #C9952E;
+            --gold-soft: #FBF1DD;
+            --bg-page: #F2F3F6;
+            --bg-card: #FFFFFF;
+            --grey-100: #EEF0F3;
+            --grey-200: #E1E4E9;
+            --grey-400: #9AA1AC;
+            --text-primary: #161B22;
+            --text-secondary: #5C6573;
+            --border: #E2E5EB;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+            --shadow-lift: 0 12px 28px rgba(15, 23, 42, 0.10);
+            --today-bg: #EEF3FD;
+            --danger: #C0392B;
+            --success: #1E7A4C;
+            --radius-sm: 7px;
+            --radius-md: 12px;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg-page);
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        .container {
+            max-width: 1240px;
+            margin: 0 auto;
+        }
+
+        /* ---------- Header band ---------- */
+        .header-band {
+            background: linear-gradient(120deg, var(--navy-900) 0%, var(--navy-800) 55%, var(--navy-700) 100%);
+            position: relative;
+            padding: 22px 28px;
+        }
+
+        .header-band::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--gold) 0%, #E8C97A 50%, var(--gold) 100%);
+        }
+
+        .page-content {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 28px;
+        }
+
+        /* ---------- Top bar ---------- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 3px;
+            padding: 7px;
+        }
+
+        .brand-mark span {
+            background: rgba(255, 255, 255, 0.55);
+            border-radius: 1px;
+        }
+        .brand-mark span:nth-child(1) { background: var(--gold); }
+
+        .brand-text h1 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #FFFFFF;
+        }
+
+        .brand-text p {
+            font-size: 0.74rem;
+            color: rgba(255, 255, 255, 0.55);
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-top: 1px;
+        }
+
+        .topbar-nav {
+            display: flex;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 4px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .topbar-nav a {
+            text-decoration: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.62);
+            transition: all 0.15s ease;
+        }
+
+        .topbar-nav a.active {
+            background: #FFFFFF;
+            color: var(--navy-900);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .topbar-nav a:hover:not(.active) {
+            color: #FFFFFF;
+        }
+
+        /* ---------- Layout ---------- */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+        }
+
+        @media (max-width: 920px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 22px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.2s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-title {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* ---------- Calendar ---------- */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .month-year {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--navy-900);
+            letter-spacing: -0.01em;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nav-btn {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--navy-900);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-btn:hover {
+            background: var(--grey-100);
+            border-color: var(--grey-400);
+        }
+
+        .nav-btn.today-btn {
+            width: auto;
+            padding: 0 16px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: var(--gold);
+            color: #fff;
+            border-color: var(--gold);
+        }
+
+        .nav-btn.today-btn:hover {
+            background: #B5832A;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            padding: 6px 0 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .day-cell {
+            aspect-ratio: 1;
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+            background: var(--bg-page);
+            border: 1px solid transparent;
+            min-height: 84px;
+        }
+
+        .day-cell:hover {
+            border-color: var(--navy-500);
+            background: var(--bg-card);
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px);
+        }
+
+        .day-cell.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .day-cell.empty:hover {
+            border-color: transparent;
+            background: transparent;
+        }
+
+        .day-cell.today {
+            background: var(--gold-soft);
+            border-color: var(--gold);
+        }
+
+        .day-cell.today .day-number {
+            background: var(--gold);
+            color: #fff;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .day-cell.selected {
+            background: var(--navy-900);
+            border-color: var(--navy-900);
+        }
+
+        .day-cell.selected .day-number {
+            color: #fff;
+        }
+
+        .day-cell.weekend {
+            background: #FAFAFB;
+        }
+
+        .day-cell.weekend.today { background: var(--gold-soft); }
+
+        .day-number {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .day-cell.weekend .day-number {
+            color: var(--text-secondary);
+        }
+
+        .reminder-dots {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            margin-top: auto;
+        }
+
+        .reminder-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 1px;
+            flex-shrink: 0;
+        }
+
+        .reminder-count {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 0.62rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        .day-cell.selected .reminder-count { color: var(--grey-200); }
+
+        /* ---------- Sidebar ---------- */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .selected-date-display {
+            background: var(--bg-page);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+        }
+
+        .selected-date-display .day-name {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .selected-date-display .date-big {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--navy-900);
+            line-height: 1.2;
+        }
+
+        .selected-date-display .month-year-small {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--navy-900);
+            color: white;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin-bottom: 14px;
+        }
+
+        .btn-primary:hover {
+            background: var(--navy-700);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            color: var(--navy-900);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background: var(--grey-100);
+        }
+
+        .list-scroll {
+            max-height: 320px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .list-scroll::-webkit-scrollbar { width: 5px; }
+        .list-scroll::-webkit-scrollbar-track { background: transparent; }
+        .list-scroll::-webkit-scrollbar-thumb { background: var(--grey-200); border-radius: 10px; }
+
+        .item-row {
+            background: var(--bg-page);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            border-left: 3px solid var(--accent);
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .item-row:hover {
+            background: #EFF1F4;
+        }
+
+        .item-row .item-title {
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+        }
+
+        .item-row .item-title.done {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        .item-row .item-meta {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .item-row .item-desc {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .item-actions button {
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            cursor: pointer;
+            font-size: 0.72rem;
+            padding: 4px 9px;
+            border-radius: 5px;
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-weight: 600;
+            transition: all 0.15s ease;
+        }
+
+        .edit-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .delete-btn:hover { border-color: var(--danger); color: var(--danger); }
+        .complete-btn:hover { border-color: var(--success); color: var(--success); }
+
+        .priority-tag {
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .priority-high { background: #FBE5E2; color: var(--danger); }
+        .priority-medium { background: #FCF0DA; color: #946C19; }
+        .priority-low { background: #E2F1E8; color: var(--success); }
+
+        .category-tag {
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: var(--grey-100);
+            color: var(--navy-700);
+            border: 1px solid var(--border);
+        }
+
+        .smart-add-card { margin-bottom: 20px; }
+
+        .ai-badge {
+            display: inline-block;
+            font-size: 0.62rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .ai-badge.offline {
+            background: var(--grey-100);
+            color: var(--text-secondary);
+        }
+
+        .smart-preview {
+            margin-top: 14px;
+            padding: 14px 16px;
+            background: var(--bg-page);
+            border: 1px dashed var(--grey-400);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .smart-preview-info { flex: 1; min-width: 220px; }
+
+        .smart-preview-title {
+            font-weight: 600;
+            font-size: 0.92rem;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .smart-preview-meta {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 28px 10px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state p {
+            font-size: 0.82rem;
+            margin-top: 6px;
+        }
+
+        .empty-state .glyph {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1.3rem;
+            color: var(--grey-400);
+        }
+
+        /* ---------- Stats strip ---------- */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+
+        .stat-box:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        .stat-box::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .stat-box.stat-gold::before { background: var(--gold); }
+        .stat-box.stat-green::before { background: var(--success); }
+
+        .stat-box .stat-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .stat-box .stat-value {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 1.9rem;
+            font-weight: 600;
+            color: var(--navy-900);
+            letter-spacing: -0.01em;
+        }
+
+        /* ---------- To-do section ---------- */
+        .todo-input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .todo-input-row input[type="text"] {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.85rem;
+            background: var(--bg-page);
+        }
+
+        .todo-input-row input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--bg-card);
+        }
+
+        .todo-select {
+            padding: 10px 8px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.8rem;
+            background: var(--bg-page);
+            color: var(--text-primary);
+        }
+
+        .todo-add-btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: var(--navy-900);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .todo-add-btn:hover { background: var(--navy-700); }
+
+        .todo-filters {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+
+        .todo-filter-btn {
+            padding: 6px 13px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            border-radius: var(--radius-sm);
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .todo-filter-btn.active {
+            background: var(--navy-900);
+            border-color: var(--navy-900);
+            color: #fff;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: var(--bg-page);
+            border-radius: var(--radius-sm);
+            padding: 11px 13px;
+            border: 1px solid var(--border);
+        }
+
+        .todo-checkbox {
+            width: 17px;
+            height: 17px;
+            border-radius: 4px;
+            border: 1.5px solid var(--grey-400);
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-card);
+        }
+
+        .todo-checkbox.checked {
+            background: var(--success);
+            border-color: var(--success);
+            color: #fff;
+            font-size: 0.7rem;
+        }
+
+        .todo-content { flex: 1; }
+
+        .todo-text {
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .todo-text.done {
+            text-decoration: line-through;
+            color: var(--text-secondary);
+        }
+
+        /* ---------- Modal ---------- */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 30, 61, 0.45);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: var(--radius-md);
+            padding: 28px;
+            width: 100%;
+            max-width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--navy-900);
+        }
+
+        .modal-close {
+            border: none;
+            background: var(--grey-100);
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .modal-close:hover { background: var(--grey-200); }
+
+        .form-group { margin-bottom: 16px; }
+
+        .form-label {
+            display: block;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin-bottom: 6px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.88rem;
+            background: var(--bg-page);
+            color: var(--text-primary);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--bg-card);
+        }
+
+        textarea.form-input { resize: vertical; min-height: 70px; }
+
+        .color-picker { display: flex; gap: 9px; flex-wrap: wrap; }
+
+        .color-option {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .color-option.selected {
+            border-color: var(--navy-900);
+        }
+
+        .color-option.selected::after {
+            content: "✓";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+            padding: 11px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-cancel { background: var(--grey-100); color: var(--text-secondary); border: 1px solid var(--border) !important; }
+        .btn-cancel:hover { background: var(--grey-200); }
+        .btn-save { background: var(--navy-900); color: #fff; }
+        .btn-save:hover { background: var(--navy-700); }
+
+        .toast {
+            position: fixed;
+            bottom: 26px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--navy-900);
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.85rem;
+            box-shadow: 0 8px 24px rgba(11, 30, 61, 0.3);
+            z-index: 2000;
+            transition: all 0.35s ease;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.error { background: var(--danger); }
+    </style>
+</head>
+<body>
+    <div class="header-band">
+        <div class="container">
+            <div class="topbar">
+                <div class="brand">
+                    <div class="brand-mark"><span></span><span></span><span></span><span></span></div>
+                    <div class="brand-text">
+                        <h1>Plannix</h1>
+                        <p>Schedule &amp; Task Management</p>
+                    </div>
+                </div>
+                <div class="topbar-nav">
+                    <a href="#" class="active" id="navCalendar" onclick="showView('calendar'); return false;">Calendar</a>
+                    <a href="#" id="navTasks" onclick="showView('tasks'); return false;">Tasks</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-content">
+        <div class="stats-row">
+            <div class="stat-box">
+                <div class="stat-label">Reminders this month</div>
+                <div class="stat-value" id="statMonthReminders">0</div>
+            </div>
+            <div class="stat-box stat-gold">
+                <div class="stat-label">Tasks open</div>
+                <div class="stat-value" id="statOpenTasks">0</div>
+            </div>
+            <div class="stat-box stat-green">
+                <div class="stat-label">Tasks completed</div>
+                <div class="stat-value" id="statDoneTasks">0</div>
+            </div>
+        </div>
+
+        <div class="card smart-add-card">
+            <div class="card-title">
+                <span>Smart Add <span class="ai-badge" id="aiBadge">AI</span></span>
+            </div>
+            <div class="todo-input-row">
+                <input type="text" id="smartAddInput" placeholder='Try: "submit report to manager next Friday 5pm, urgent"' onkeydown="if(event.key==='Enter') runSmartAdd()">
+                <button class="todo-add-btn" onclick="runSmartAdd()">Parse</button>
+            </div>
+            <div id="smartAddPreview" style="display:none;"></div>
+        </div>
+
+        <!-- ===================== CALENDAR VIEW ===================== -->
+        <div id="viewCalendar" class="main-layout">
+            <div class="card">
+                <div class="calendar-header">
+                    <div class="month-year">{{ month_name }} {{ year }}</div>
+                    <div class="nav-buttons">
+                        <button class="nav-btn" onclick="changeMonth(-1)">&#8249;</button>
+                        <button class="nav-btn today-btn" onclick="goToToday()">Today</button>
+                        <button class="nav-btn" onclick="changeMonth(1)">&#8250;</button>
+                    </div>
+                </div>
+
+                <div class="weekdays">
+                    <div class="weekday">Mon</div>
+                    <div class="weekday">Tue</div>
+                    <div class="weekday">Wed</div>
+                    <div class="weekday">Thu</div>
+                    <div class="weekday">Fri</div>
+                    <div class="weekday">Sat</div>
+                    <div class="weekday">Sun</div>
+                </div>
+
+                <div class="calendar-grid">
+                    {% for week in month_days %}
+                        {% for day in week %}
+                            {% if day == 0 %}
+                                <div class="day-cell empty"></div>
+                            {% else %}
+                                {% set date_str = "%-04d-%02d-%02d"|format(year, month, day) %}
+                                <div class="day-cell
+                                    {%- if date_str == today %} today{% endif -%}
+                                    {%- if loop.index > 5 %} weekend{% endif -%}"
+                                     data-date="{{ date_str }}"
+                                     onclick="selectDate('{{ date_str }}', {{ day }})">
+                                    <div class="day-number">{{ "%02d"|format(day) }}</div>
+                                    <div class="reminder-dots">
+                                        {% if date_str in reminders %}
+                                            {% for r in reminders[date_str][:4] %}
+                                                <div class="reminder-dot" style="background: {{ r.color }}"></div>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </div>
+                                    {% if date_str in reminders %}
+                                        {% if reminders[date_str]|length > 4 %}
+                                            <div class="reminder-count">+{{ reminders[date_str]|length - 4 }}</div>
+                                        {% else %}
+                                            <div class="reminder-count">{{ reminders[date_str]|length }}</div>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-title">Selected date</div>
+                    <div class="selected-date-display">
+                        <div>
+                            <div class="day-name" id="selectedDayName">No date selected</div>
+                            <div class="month-year-small" id="selectedMonthYear">Click a day on the calendar</div>
+                        </div>
+                        <div class="date-big" id="selectedDateBig">--</div>
+                    </div>
+                    <button class="btn-primary" onclick="openModal()" id="addBtn" disabled>
+                        + Add reminder
+                    </button>
+                    <div class="list-scroll" id="remindersList">
+                        <div class="empty-state">
+                            <div class="glyph">--</div>
+                            <p>Select a date to view its reminders</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Today's reminders</div>
+                    <div class="list-scroll" id="todayRemindersList">
+                        <div class="empty-state">
+                            <div class="glyph">--</div>
+                            <p>Nothing scheduled for today</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================== TASKS VIEW ===================== -->
+        <div id="viewTasks" class="card" style="display:none;">
+            <div class="card-title">To-do list</div>
+            <div class="todo-input-row">
+                <input type="text" id="todoInput" placeholder="Add a new task..." onkeydown="if(event.key==='Enter') addTodo()">
+                <select class="todo-select" id="todoPriority">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                </select>
+                <button class="todo-add-btn" onclick="addTodo()">Add</button>
+            </div>
+            <div class="todo-filters">
+                <button class="todo-filter-btn active" data-filter="all" onclick="setTodoFilter('all')">All</button>
+                <button class="todo-filter-btn" data-filter="open" onclick="setTodoFilter('open')">Open</button>
+                <button class="todo-filter-btn" data-filter="done" onclick="setTodoFilter('done')">Completed</button>
+            </div>
+            <div class="list-scroll" id="todoList" style="max-height: 460px;">
+                <div class="empty-state">
+                    <div class="glyph">--</div>
+                    <p>No tasks yet — add one above</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">Add reminder</div>
+                <button class="modal-close" onclick="closeModal()">&#10005;</button>
+            </div>
+            <form id="reminderForm" onsubmit="saveReminder(event)">
+                <input type="hidden" id="reminderId">
+                <input type="hidden" id="reminderDate">
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" class="form-input" id="reminderTitle" placeholder="Reminder title" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Time</label>
+                    <input type="time" class="form-input" id="reminderTime">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-input" id="reminderDesc" placeholder="Add details (optional)"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Label color</label>
+                    <div class="color-picker">
+                        <div class="color-option selected" style="background: #2F5FD6" data-color="#2F5FD6" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background: #0B1E3D" data-color="#0B1E3D" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background: #1E7A4C" data-color="#1E7A4C" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background: #C0392B" data-color="#C0392B" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background: #946C19" data-color="#946C19" onclick="selectColor(this)"></div>
+                        <div class="color-option" style="background: #5C6573" data-color="#5C6573" onclick="selectColor(this)"></div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn-save">Save reminder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let currentYear = {{ year }};
+        let currentMonth = {{ month }};
+        let selectedDate = null;
+        let selectedColor = "#2F5FD6";
+        let editingId = null;
+        let todoFilter = 'all';
+        let todos = [];
+        let pendingSmartAdd = null;
+
+        const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+        // ---------- View switching ----------
+        function showView(view) {
+            document.getElementById('viewCalendar').style.display = view === 'calendar' ? 'grid' : 'none';
+            document.getElementById('viewTasks').style.display = view === 'tasks' ? 'block' : 'none';
+            document.getElementById('navCalendar').classList.toggle('active', view === 'calendar');
+            document.getElementById('navTasks').classList.toggle('active', view === 'tasks');
+        }
+
+        // ---------- Calendar navigation ----------
+        function changeMonth(delta) {
+            window.location.href = `/?year=${currentYear}&month=${currentMonth + delta}`;
+        }
+
+        function goToToday() {
+            const now = new Date();
+            window.location.href = `/?year=${now.getFullYear()}&month=${now.getMonth() + 1}`;
+        }
+
+        function selectDate(dateStr, day) {
+            selectedDate = dateStr;
+            document.querySelectorAll('.day-cell').forEach(c => c.classList.remove('selected'));
+            document.querySelector(`[data-date="${dateStr}"]`).classList.add('selected');
+
+            const date = new Date(dateStr + 'T00:00:00');
+            document.getElementById('selectedDayName').textContent = dayNames[date.getDay()];
+            document.getElementById('selectedDateBig').textContent = String(day).padStart(2, '0');
+            document.getElementById('selectedMonthYear').textContent = `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+            document.getElementById('addBtn').disabled = false;
+
+            loadRemindersForDate(dateStr);
+        }
+
+        async function loadRemindersForDate(dateStr) {
+            const res = await fetch(`/api/reminders/${dateStr}`);
+            const reminders = await res.json();
+            renderRemindersList(reminders, 'remindersList');
+        }
+
+        async function loadTodayReminders() {
+            const res = await fetch('/api/today-reminders');
+            const reminders = await res.json();
+            renderRemindersList(reminders, 'todayRemindersList');
+            updateMonthStat();
+        }
+
+        async function updateMonthStat() {
+            try {
+                const res = await fetch(`/api/reminders-count?year=${currentYear}&month=${currentMonth}`);
+                const data = await res.json();
+                document.getElementById('statMonthReminders').textContent = data.count ?? 0;
+            } catch (e) {
+                document.getElementById('statMonthReminders').textContent = '0';
+            }
+        }
+
+        function renderRemindersList(reminders, elementId) {
+            const container = document.getElementById(elementId);
+            if (reminders.length === 0) {
+                const msg = elementId === 'todayRemindersList' ? 'Nothing scheduled for today' : 'No reminders for this date';
+                container.innerHTML = `<div class="empty-state"><div class="glyph">--</div><p>${msg}</p></div>`;
+                return;
+            }
+
+            container.innerHTML = reminders.map(r => `
+                <div class="item-row" style="border-left-color: ${r.color}">
+                    <div class="item-title">${escapeHtml(r.title)}</div>
+                    <div class="item-meta">
+                        ${r.time ? `<span>${formatTime(r.time)}</span>` : ''}
+                        ${r.category ? `<span class="category-tag">${r.category}</span>` : ''}
+                    </div>
+                    ${r.description ? `<div class="item-desc">${escapeHtml(r.description)}</div>` : ''}
+                    <div class="item-actions">
+                        <button class="edit-btn" onclick="editReminder('${r.id}', '${r.date || selectedDate}')">Edit</button>
+                        <button class="delete-btn" onclick="deleteReminder('${r.id}', '${r.date || selectedDate}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function formatTime(timeStr) {
+            const [h, m] = timeStr.split(':');
+            const hour = parseInt(h);
+            const ampm = hour >= 12 ? 'PM' : 'AM';
+            const displayHour = hour % 12 || 12;
+            return `${displayHour}:${m} ${ampm}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openModal() {
+            if (!selectedDate) return;
+            editingId = null;
+            document.getElementById('modalTitle').textContent = 'Add reminder';
+            document.getElementById('reminderForm').reset();
+            document.getElementById('reminderDate').value = selectedDate;
+            document.getElementById('modalOverlay').classList.add('active');
+            selectColor(document.querySelector('.color-option[data-color="#2F5FD6"]'));
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+            editingId = null;
+        }
+
+        function selectColor(el) {
+            document.querySelectorAll('.color-option').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedColor = el.dataset.color;
+        }
+
+        async function saveReminder(e) {
+            e.preventDefault();
+            const date = document.getElementById('reminderDate').value;
+            const title = document.getElementById('reminderTitle').value;
+            const time = document.getElementById('reminderTime').value;
+            const description = document.getElementById('reminderDesc').value;
+
+            const data = { date, title, time, description, color: selectedColor };
+
+            let res;
+            if (editingId) {
+                res = await fetch(`/api/reminders/${date}/${editingId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            } else {
+                res = await fetch('/api/reminders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+            }
+
+            if (res.ok) {
+                showToast(editingId ? 'Reminder updated' : 'Reminder added');
+                closeModal();
+                loadRemindersForDate(date);
+                loadTodayReminders();
+                setTimeout(() => location.reload(), 500);
+            } else {
+                showToast('Something went wrong', true);
+            }
+        }
+
+        async function editReminder(id, date) {
+            const res = await fetch(`/api/reminders/${date}`);
+            const reminders = await res.json();
+            const r = reminders.find(x => x.id === id);
+            if (!r) return;
+
+            editingId = id;
+            document.getElementById('modalTitle').textContent = 'Edit reminder';
+            document.getElementById('reminderId').value = id;
+            document.getElementById('reminderDate').value = date;
+            document.getElementById('reminderTitle').value = r.title;
+            document.getElementById('reminderTime').value = r.time || '';
+            document.getElementById('reminderDesc').value = r.description || '';
+
+            const colorEl = document.querySelector(`.color-option[data-color="${r.color}"]`);
+            if (colorEl) selectColor(colorEl);
+
+            document.getElementById('modalOverlay').classList.add('active');
+        }
+
+        async function deleteReminder(id, date) {
+            if (!confirm('Delete this reminder?')) return;
+            const res = await fetch(`/api/reminders/${date}/${id}`, { method: 'DELETE' });
+            if (res.ok) {
+                showToast('Reminder deleted');
+                loadRemindersForDate(date);
+                loadTodayReminders();
+                setTimeout(() => location.reload(), 500);
+            }
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = 'toast' + (isError ? ' error' : '') + ' show';
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        // ---------- Smart Add (AI) ----------
+        async function runSmartAdd() {
+            const input = document.getElementById('smartAddInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const preview = document.getElementById('smartAddPreview');
+            preview.style.display = 'block';
+            preview.className = 'smart-preview';
+            preview.innerHTML = `<div class="smart-preview-info"><div class="smart-preview-title">Thinking...</div></div>`;
+
+            try {
+                const res = await fetch('/api/smart-add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const result = await res.json();
+                pendingSmartAdd = result;
+                updateAiBadge(result.ai_enabled);
+
+                const dateLabel = result.date ? new Date(result.date + 'T00:00:00').toDateString() : 'No date — added as a task';
+                const timeLabel = result.time ? ` at ${formatTime(result.time)}` : '';
+
+                preview.innerHTML = `
+                    <div class="smart-preview-info">
+                        <div class="smart-preview-title">${escapeHtml(result.title)}</div>
+                        <div class="smart-preview-meta">
+                            <span>${dateLabel}${timeLabel}</span>
+                            <span class="category-tag">${result.category}</span>
+                            <span class="priority-tag priority-${result.priority}">${result.priority}</span>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="todo-add-btn" onclick="confirmSmartAdd()">Add ${result.type === 'reminder' ? 'reminder' : 'task'}</button>
+                        <button class="btn-secondary" style="width:auto; padding:10px 14px;" onclick="dismissSmartAdd()">Dismiss</button>
+                    </div>
+                `;
+            } catch (e) {
+                preview.innerHTML = `<div class="smart-preview-info"><div class="smart-preview-title">Could not parse that — try rephrasing.</div></div>`;
+            }
+        }
+
+        function updateAiBadge(aiEnabled) {
+            const badge = document.getElementById('aiBadge');
+            if (aiEnabled) {
+                badge.textContent = 'AI';
+                badge.classList.remove('offline');
+                badge.title = 'Powered by Claude';
+            } else {
+                badge.textContent = 'OFFLINE';
+                badge.classList.add('offline');
+                badge.title = 'No API key configured — using rule-based parsing';
+            }
+        }
+
+        async function confirmSmartAdd() {
+            if (!pendingSmartAdd) return;
+            const r = pendingSmartAdd;
+
+            if (r.type === 'reminder' && r.date) {
+                await fetch('/api/reminders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        date: r.date, title: r.title, time: r.time || '',
+                        description: r.description || '', color: r.color, category: r.category
+                    })
+                });
+                showToast('Reminder added from Smart Add');
+                if (r.date === selectedDate) loadRemindersForDate(selectedDate);
+                loadTodayReminders();
+                setTimeout(() => location.reload(), 500);
+            } else {
+                await fetch('/api/todos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: r.title, priority: r.priority, category: r.category })
+                });
+                showToast('Task added from Smart Add');
+                loadTodos();
+            }
+            dismissSmartAdd();
+        }
+
+        function dismissSmartAdd() {
+            document.getElementById('smartAddPreview').style.display = 'none';
+            document.getElementById('smartAddInput').value = '';
+            pendingSmartAdd = null;
+        }
+
+        // ---------- To-do list (server-side) ----------
+        async function loadTodos() {
+            const res = await fetch('/api/todos');
+            todos = await res.json();
+            renderTodos();
+        }
+
+        async function addTodo() {
+            const input = document.getElementById('todoInput');
+            const priority = document.getElementById('todoPriority').value;
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            await fetch('/api/todos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, priority })
+            });
+            loadTodos();
+        }
+
+        async function toggleTodo(id) {
+            const t = todos.find(t => t.id === id);
+            if (!t) return;
+            await fetch(`/api/todos/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ done: !t.done })
+            });
+            loadTodos();
+        }
+
+        async function deleteTodo(id) {
+            await fetch(`/api/todos/${id}`, { method: 'DELETE' });
+            loadTodos();
+        }
+
+        function setTodoFilter(filter) {
+            todoFilter = filter;
+            document.querySelectorAll('.todo-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+            renderTodos();
+        }
+
+        function renderTodos() {
+            const container = document.getElementById('todoList');
+            let list = todos;
+            if (todoFilter === 'open') list = todos.filter(t => !t.done);
+            if (todoFilter === 'done') list = todos.filter(t => t.done);
+
+            if (list.length === 0) {
+                container.innerHTML = `<div class="empty-state"><div class="glyph">--</div><p>No tasks to show</p></div>`;
+            } else {
+                container.innerHTML = list.map(t => `
+                    <div class="todo-item">
+                        <div class="todo-checkbox ${t.done ? 'checked' : ''}" onclick="toggleTodo('${t.id}')">${t.done ? '&#10003;' : ''}</div>
+                        <div class="todo-content">
+                            <div class="todo-text ${t.done ? 'done' : ''}">${escapeHtml(t.text)}</div>
+                            <span class="priority-tag priority-${t.priority}">${t.priority}</span>
+                            ${t.category ? `<span class="category-tag">${t.category}</span>` : ''}
+                        </div>
+                        <button class="delete-btn" style="border:1px solid var(--border); background:var(--bg-card); border-radius:5px; padding:4px 9px; font-size:0.72rem; font-weight:600; cursor:pointer;" onclick="deleteTodo('${t.id}')">Delete</button>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('statOpenTasks').textContent = todos.filter(t => !t.done).length;
+            document.getElementById('statDoneTasks').textContent = todos.filter(t => t.done).length;
+        }
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        document.getElementById('modalOverlay').addEventListener('click', e => {
+            if (e.target === document.getElementById('modalOverlay')) closeModal();
+        });
+
+        loadTodayReminders();
+        loadTodos();
+    </script>
+</body>
+</html>
